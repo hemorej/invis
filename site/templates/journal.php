@@ -25,12 +25,14 @@
 			<?php foreach($articles as $article): ?>
 				<a data-preview="<?= html(getPreview($article->previewImage())) ?>" data-title="<?= html($article->title()) ?> series cover" class="cover lnk-content spectral f-18 lh-174 ttl" style="text-align:right;" href="<?= html($article->url()) ?>"><?php if($article->isTextArticle()): ?>&#x275D;&nbsp;<?php endif ?><?= html(archiveDate($article->published()->toString())) ?></a>
 			<?php endforeach ?>
-			<?php if($articles->pagination()->hasPrevPage()): ?>
-				<a rel="prev" class="lnk-muted spectral f-18 db ttl" style="margin-top:28px;text-align:right;" href="<?= html($articles->pagination()->prevPageURL()) ?>">«&nbsp;newer</a>
-			<?php endif ?>
-			<?php if($articles->pagination()->hasNextPage()): ?>
-				<a rel="next" class="lnk-muted spectral f-18 db ttl" style="margin-top:28px;text-align:right;" href="<?= html($articles->pagination()->nextPageURL()) ?>">older&nbsp;»</a>
-			<?php endif ?>
+			<div class="flex justify-end gap-24" style="margin-top:28px;">
+				<?php if($articles->pagination()->hasPrevPage()): ?>
+					<a rel="prev" class="lnk-muted spectral f-15 ttl" href="<?= html($articles->pagination()->prevPageURL()) ?>">«&nbsp;newer</a>
+				<?php endif ?>
+				<?php if($articles->pagination()->hasNextPage()): ?>
+					<a rel="next" class="lnk-muted spectral f-15 ttl" href="<?= html($articles->pagination()->nextPageURL()) ?>">older&nbsp;»</a>
+				<?php endif ?>
+			</div>
 		</div>
 	</div>
 	<div class="flex-1 min-w-300 journal-cover">
