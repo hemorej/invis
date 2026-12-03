@@ -54,6 +54,9 @@ before the domain change; `forge_deploy.sh` no longer creates it.
 
 ## Deploy
 
+> **To turn on monitoring:** add `sentry_dsn` to `/mnt/data-volume/site/config/config.php`, and append
+> `&& curl -fsS <HEARTBEAT_URL>` to the weekly job in Forge's *Scheduler* (see `crontab`).
+
 1. Push to `master` → `.github/workflows/deploy.yml` (environment `production`) calls the
    Forge deploy-trigger URL (secret `FORGE_DEPLOY_URL`) with the commit, author and message.
 2. Forge runs `forge_deploy.sh`: `$CREATE_RELEASE()` (clone into `releases/<id>`, submodules),

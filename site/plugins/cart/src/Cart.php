@@ -362,6 +362,7 @@ class Cart
 				$this->logger->info( "item added to cart", ['txn' => $this->session->get( 'txn' ), 'item' => $id, 'quantity' => $grantedQty] );
 			}
 		} catch( \Throwable $e ) {
+			captureError( $e );
 			$this->logger->error( "failed to add item to cart", ['txn' => $this->session->get( 'txn' ), 'item' => $id, 'reason' => $e->getMessage()] );
 		}
 	}
@@ -558,6 +559,7 @@ class Cart
 
 			$storedSid = $cartPage->stripe_session_id()->value();
 			if( $returnedSid !== $storedSid ) {
+				captureError( 'Checkout: payment session mismatch' );
 				$this->logger->error( "SID mismatch, possible replay attempt", ['txn' => $txn, 'sid' => $returnedSid, 'stored_sid' => $storedSid] );
 				$this->session->set( 'error', 'Invalid payment session.' );
 				return false;
@@ -581,11 +583,13 @@ class Cart
 					$this->logger->info( "order already finalized, skipping repeat processing", ['txn' => $txn, 'session_id' => $sid->id] );
 				}
 			} else {
+				captureError( 'Checkout: non-captured transaction' );
 				$this->logger->error( "stripe checkout returned a non-captured transaction", ['txn' => $txn, 'session_id' => $sid->id, 'payment_intent_id' => $pi->id, 'payment_intent_status' => $pi->status] );
 				$this->session->set( 'error', 'There was an error with the payment processing, I have been notified of the issue.' );
 				return false;
 			}
 		} catch( \Throwable $e ) {
+			captureError( $e );
 			$this->logger->error( "general error processing stripe payment", ['txn' => $txn, 'reason' => $e->getMessage()] );
 			sendAlert( $txn, $this->getCartPage()?->suuid()->value(), $e->getMessage() );
 			$this->session->set( 'error', 'There was an unspecified error with the site, I have been notified of this issue. You may try again later' );
@@ -615,6 +619,7 @@ class Cart
 
 		if( (int) $session->amount_total !== $expected ) {
 			$message = "Charged amount {$session->amount_total} differs from cart total {$expected} (cents)";
+			captureError( 'Checkout: paid amount does not match cart total' );
 			$this->logger->error( "paid amount does not match cart total", ['txn' => $txn, 'session_id' => $session->id, 'charged' => $session->amount_total, 'expected' => $expected] );
 			sendAlert( $txn, $this->getCartPage()->suuid()->value(), $message );
 		}
@@ -705,6 +710,7 @@ class Cart
 		try {
 			$this->getCartPage()->changeSlug( "ord-$orderId" );
 		} catch( \Throwable $t ) {
+			captureError( $t );
 			$this->logger->error( "order paid but could not be renamed", ['txn' => $txn, 'order' => $orderId, 'reason' => $t->getMessage()] );
 			sendAlert( $txn, $orderId, $t->getMessage() );
 		}
@@ -775,6 +781,7 @@ class Cart
 			$this->logger->info( "admin order notification sent", ['txn' => $this->session->get( 'txn' ), 'order' => $orderId] );
 		} catch( \Throwable $t ) {
 			$description = "order notification email failed for order " . $orderId;
+			captureError( $t );
 			$this->logger->error( $description, ['txn' => $this->session->get( 'txn' ), 'order' => $orderId, 'reason' => $t->getMessage()] );
 			sendAlert( $this->session->get( 'txn' ), $orderId, $t->getMessage() );
 		}
