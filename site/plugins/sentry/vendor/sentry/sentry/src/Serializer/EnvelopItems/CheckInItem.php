@@ -32,9 +32,8 @@ class CheckInItem implements EnvelopeItemInterface
                 'environment' => $checkIn->getEnvironment(),
             ];
 
-            $monitorConfig = $checkIn->getMonitorConfig();
-            if ($monitorConfig !== null) {
-                $payload['monitor_config'] = $monitorConfig->toArray();
+            if ($checkIn->getMonitorConfig() !== null) {
+                $payload['monitor_config'] = $checkIn->getMonitorConfig()->toArray();
             }
 
             if (!empty($event->getContexts()['trace'])) {

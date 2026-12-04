@@ -89,7 +89,7 @@ final class Dsn implements \Stringable
         }
 
         foreach (['scheme', 'host', 'path', 'user'] as $component) {
-            if (empty($parsedDsn[$component])) {
+            if (!isset($parsedDsn[$component]) || (isset($parsedDsn[$component]) && empty($parsedDsn[$component]))) {
                 throw new \InvalidArgumentException(\sprintf('The "%s" DSN must contain a scheme, a host, a user and a path component.', $value));
             }
         }
@@ -108,8 +108,7 @@ final class Dsn implements \Stringable
         }
 
         $orgId = null;
-        $matches = [];
-        if (preg_match(self::SENTRY_ORG_ID_REGEX, $parsedDsn['host'], $matches) === 1) {
+        if (preg_match(self::SENTRY_ORG_ID_REGEX, $parsedDsn['host'], $matches) == 1) {
             $orgId = (int) $matches[1];
         }
 

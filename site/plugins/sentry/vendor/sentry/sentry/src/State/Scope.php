@@ -46,11 +46,6 @@ class Scope
     private $user;
 
     /**
-     * @var (callable(): (UserDataBag|null))|null The callable that resolves the user each time it is read
-     */
-    private $userResolver;
-
-    /**
      * @var array<string, array<string, mixed>> The list of contexts associated to this scope
      */
     private $contexts = [];
@@ -253,54 +248,7 @@ class Scope
      */
     public function getUser(): ?UserDataBag
     {
-        if ($this->userResolver === null) {
-            return $this->user;
-        }
-
-        $userResolver = $this->userResolver;
-        // unset the callback to prevent recursion in case getUser is called in the callback
-        $this->userResolver = null;
-
-        try {
-            $resolvedUser = $userResolver();
-        } catch (\Throwable $exception) {
-            $resolvedUser = null;
-        } finally {
-            $this->userResolver = $userResolver;
-        }
-
-        if ($resolvedUser === null) {
-            return $this->user;
-        }
-
-        if ($this->user === null) {
-            return clone $resolvedUser;
-        }
-
-        $user = clone $this->user;
-        $user->setId($user->getId() ?? $resolvedUser->getId());
-        $user->setEmail($user->getEmail() ?? $resolvedUser->getEmail());
-        $user->setUsername($user->getUsername() ?? $resolvedUser->getUsername());
-        $user->setIpAddress($user->getIpAddress() ?? $resolvedUser->getIpAddress());
-        $user->setSegment($user->getSegment() ?? $resolvedUser->getSegment());
-
-        return (clone $resolvedUser)->merge($user);
-    }
-
-    /**
-     * Sets a callable that resolves the user each time it is read, which
-     * happens for every event, log and metric, so it should be cheap. The
-     * data set on the scope takes precedence over the data it returns.
-     *
-     * @param callable(): (UserDataBag|null) $userResolver
-     *
-     * @return $this
-     */
-    public function setUserResolver(callable $userResolver): self
-    {
-        $this->userResolver = $userResolver;
-
-        return $this;
+        return $this->user;
     }
 
     /**
@@ -337,7 +285,6 @@ class Scope
     public function removeUser(): self
     {
         $this->user = null;
-        $this->userResolver = null;
 
         return $this;
     }
@@ -380,12 +327,6 @@ class Scope
      */
     public function addBreadcrumb(Breadcrumb $breadcrumb, int $maxBreadcrumbs = 100): self
     {
-        if ($maxBreadcrumbs <= 0) {
-            $this->breadcrumbs = [];
-
-            return $this;
-        }
-
         $this->breadcrumbs[] = $breadcrumb;
 
         if (\count($this->breadcrumbs) > $maxBreadcrumbs) {
@@ -498,7 +439,6 @@ class Scope
     public function clear(): self
     {
         $this->user = null;
-        $this->userResolver = null;
         $this->level = null;
         $this->span = null;
         $this->fingerprint = [];
@@ -549,15 +489,13 @@ class Scope
             $event->setExtra(array_merge($this->extra, $event->getExtra()));
         }
 
-        $scopeUser = $this->getUser();
-
-        if ($scopeUser !== null) {
+        if ($this->user !== null) {
             $user = $event->getUser();
 
             if ($user === null) {
-                $user = $scopeUser;
+                $user = $this->user;
             } else {
-                $user = $scopeUser->merge($user);
+                $user = $this->user->merge($user);
             }
 
             $event->setUser($user);
@@ -596,11 +534,8 @@ class Scope
             $event->setSdkMetadata('dynamic_sampling_context', $dynamicSamplingContext);
         }
 
-        // PHP stores a numeric context name like "404" as an integer array key. array_replace() keeps
-        // such a key, whereas array_merge() would renumber it.
-        foreach (array_replace($this->contexts, $event->getContexts()) as $name => $data) {
-            /** @mago-ignore analysis:redundant-cast */
-            $event->setContext((string) $name, $data);
+        foreach (array_merge($this->contexts, $event->getContexts()) as $name => $data) {
+            $event->setContext($name, $data);
         }
 
         // We create a empty `EventHint` instance to allow processors to always receive a `EventHint` instance even if there wasn't one

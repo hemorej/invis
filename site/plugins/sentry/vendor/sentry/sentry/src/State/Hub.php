@@ -474,7 +474,7 @@ class Hub implements HubInterface
     }
 
     /**
-     * @param float|int|null $sampleRate
+     * @param mixed $sampleRate
      */
     private function sample($sampleRate): bool
     {

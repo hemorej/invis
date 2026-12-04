@@ -317,8 +317,6 @@ class Span
             ]);
         });
 
-        $this->data['http.response.status_code'] = $statusCode;
-
         $status = SpanStatus::createFromHttpStatusCode($statusCode);
 
         if ($status !== SpanStatus::unknownError()) {
@@ -547,8 +545,6 @@ class Span
     }
 
     /**
-     * @return array<string, MetricsSummary>
-     *
      * @deprecated Metrics are no longer supported. Metrics API is a no-op and will be removed in 5.x.
      */
     public function getMetricsSummary(): array
@@ -557,9 +553,6 @@ class Span
     }
 
     /**
-     * @param string|int|float $value
-     * @param string[]         $tags
-     *
      * @deprecated Metrics are no longer supported. Metrics API is a no-op and will be removed in 5.x.
      */
     public function setMetricsSummary(

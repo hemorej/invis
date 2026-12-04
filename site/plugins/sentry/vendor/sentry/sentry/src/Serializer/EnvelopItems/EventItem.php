@@ -107,8 +107,7 @@ class EventItem implements EnvelopeItemInterface
         }
 
         if (!empty($event->getContexts())) {
-            // array_replace() keeps numeric context names like "404", array_merge() would renumber them
-            $payload['contexts'] = array_replace($payload['contexts'] ?? [], $event->getContexts());
+            $payload['contexts'] = array_merge($payload['contexts'] ?? [], $event->getContexts());
         }
 
         if (!empty($event->getBreadcrumbs())) {
@@ -119,27 +118,21 @@ class EventItem implements EnvelopeItemInterface
             $payload['request'] = $event->getRequest();
         }
 
-        $message = $event->getMessage();
-        if ($message !== null) {
+        if ($event->getMessage() !== null) {
             if (empty($event->getMessageParams())) {
-                $payload['message'] = $message;
+                $payload['message'] = $event->getMessage();
             } else {
                 $payload['message'] = [
-                    'message' => $message,
+                    'message' => $event->getMessage(),
                     'params' => $event->getMessageParams(),
-                    'formatted' => $event->getMessageFormatted() ?? Str::vsprintfOrNull($message, $event->getMessageParams()) ?? $message,
+                    'formatted' => $event->getMessageFormatted() ?? Str::vsprintfOrNull($event->getMessage(), $event->getMessageParams()) ?? $event->getMessage(),
                 ];
             }
         }
 
         $exceptions = $event->getExceptions();
-        $exceptionValues = [];
         for ($i = \count($exceptions) - 1; $i >= 0; --$i) {
-            $exceptionValues[] = self::serializeException($exceptions[$i]);
-        }
-
-        if (!empty($exceptionValues)) {
-            $payload['exception'] = ['values' => $exceptionValues];
+            $payload['exception']['values'][] = self::serializeException($exceptions[$i]);
         }
 
         $stacktrace = $event->getStacktrace();

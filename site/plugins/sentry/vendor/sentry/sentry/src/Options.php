@@ -559,8 +559,10 @@ final class Options
      */
     public function getLoggerOrNullLogger(array $options = []): LoggerInterface
     {
-        if (isset($options['logger']) && $options['logger'] instanceof LoggerInterface) {
-            return $options['logger'];
+        $logger = $options['logger'] ?? null;
+
+        if ($logger instanceof LoggerInterface) {
+            return $logger;
         }
 
         return $this->getLogger() ?? new NullLogger();

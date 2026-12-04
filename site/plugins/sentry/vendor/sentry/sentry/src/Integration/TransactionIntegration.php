@@ -38,7 +38,7 @@ final class TransactionIntegration implements IntegrationInterface
 
             if (isset($hint->extra['transaction']) && \is_string($hint->extra['transaction'])) {
                 $event->setTransaction($hint->extra['transaction']);
-            } elseif (\is_string($_SERVER['PATH_INFO'] ?? null)) {
+            } elseif (isset($_SERVER['PATH_INFO'])) {
                 $event->setTransaction($_SERVER['PATH_INFO']);
             }
 

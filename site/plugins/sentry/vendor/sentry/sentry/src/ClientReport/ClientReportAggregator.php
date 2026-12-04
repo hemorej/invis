@@ -27,7 +27,7 @@ class ClientReportAggregator
      * ]
      *```
      *
-     * @var array<string, array<string, int>>
+     * @var array<array<string, int>>
      */
     private $reports = [];
 

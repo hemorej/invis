@@ -42,7 +42,7 @@ final class CodeLocationResolver
      */
     public function resolve(int $limit = 20): ?array
     {
-        /** @var list<array{function: string, line?: int, file?: string, class?: class-string, type?: '->'|'::'}> $backtrace */
+        /** @var list<StacktraceFrame> $backtrace */
         $backtrace = debug_backtrace(\DEBUG_BACKTRACE_IGNORE_ARGS, $limit);
 
         return $this->resolveFromBacktrace($backtrace);
