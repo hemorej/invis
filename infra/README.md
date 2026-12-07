@@ -26,16 +26,17 @@ No daemons or queue workers. One scheduled job, in the `forge` user's crontab (`
 | `nginx.conf` | The vhost (`/etc/nginx/sites-available/the-invisible-cities.com`) | By hand; `./snapshot.sh` flags drift |
 | `crontab` | The weekly cache-cleanup job, as installed in the `forge` user's crontab (heartbeat URL kept on the server) | `crontab -e` as `forge` |
 | `opcache.ini` | OPcache floor for a fresh server (live values are higher; see the file) | Reference only |
-| `env.example` | Explains why there is no server-side `.env` any more | — |
+| `secrets.list`, `env.example` | Names of the keys in the DO secret `invis`, i.e. the variables in `/home/forge/invis/.env` | Read by the deploy job; the file is rendered, never edited by hand |
 | `manifest`, `snapshot.sh` | What to compare with the server, and the script | `./snapshot.sh` |
 
 ## Server layout
 
 ```
 /home/forge/invis/
+  .env                       rendered by the deploy from the DO secret `invis` (0600); read by the production config
   current -> releases/<id>
   releases/<id>/             built on the GitHub runner: tracked tree + Kirby/plugins (submodules) + assets/dist
-    site/config/config.php, site/config/.license, site/accounts, media, assets/font
+    site/config/.license, site/accounts, media, assets/font
     content/{1_projects,2_prints,3_journal,journal-series,travels}, content/4_about/j_by_manu.jpg
                              -> /mnt/data-volume/…  (LINKS in deploy.conf)
 /mnt/data-volume/            15 GB block volume, the only persistent state
@@ -43,18 +44,22 @@ No daemons or queue workers. One scheduled job, in the `forge` user's crontab (`
 
 Everything Kirby writes (orders, journal, uploaded media, accounts) lands
 on the volume through those symlinks, so the volume snapshot is the backup of record.
-The real secrets (Stripe, Mailgun, Kirby `.license`) are in
-`/mnt/data-volume/site/config/config.php` and `.license`, not in the repo. The old Forge site directory
+The secrets (Stripe, Mailgun, Fixer, ipapi, Sentry, the content salt and cookie key) are in the DigitalOcean secret
+`invis`; the production config `site/config/config.the-invisible-cities.com.php` is tracked and reads them from
+`/home/forge/invis/.env` (it refuses to run without the salt and cookie key). Kirby's `.license` stays on the volume.
+The old `/mnt/data-volume/site/config/config.php` is no longer linked in; keep it until the new setup has settled,
+then delete it (it still holds the same secrets). The old Forge site directory
 `/home/forge/the-invisible-cities.com/` is unused after the cutover and can be deleted.
 
 ## Deploy
 
-> **To turn on monitoring:** add `sentry_dsn` to `/mnt/data-volume/site/config/config.php`, and append
-> `&& curl -fsS <HEARTBEAT_URL>` to the weekly job in the `forge` crontab (see `crontab`).
+> **Change a secret:** `doctl secrets set invis --region tor1 --value KEY=value` (never `update --replace`, it drops
+> the other keys), then run the Deploy workflow on `master` (Actions → Deploy → Run workflow): the new value reaches
+> the server only on a deploy.
 
 1. Push to `master` → `.github/workflows/deploy.yml`: the `build` job checks out the submodules, runs
-   `pnpm run prod` and packs the release; the `deploy` job (environment `production`) pipes it over SSH to the
-   forced command `deploy invis`.
+   `pnpm run prod` and packs the release; the `deploy` job (environment `production`) fetches the DO secret, checks it
+   against `secrets.list`, renders `.env` and pipes the release over SSH to the forced command `deploy invis`.
 2. On the droplet `/usr/local/bin/deploy` unpacks `releases/<ts>`, links the volume paths, swaps `current`,
    reloads `php8.5-fpm` (OPcache runs with `validate_timestamps=0`, so a reload is what picks up new code) and
    health-checks `https://the-invisible-cities.com/` locally; on failure it goes back to the previous release.
