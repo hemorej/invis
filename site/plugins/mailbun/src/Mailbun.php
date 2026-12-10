@@ -64,7 +64,6 @@ class Mailbun
 		      'html' => $body->render($data)
 			]);
 		} catch( \Throwable $t ) {
-			captureError( $t );
 			$this->logger->error('email send failed', ['recipient' => maskEmail($recipient), 'subject' => $subject, 'template' => $template, 'reason' => $t->getMessage()]);
 			throw $t;
 		}

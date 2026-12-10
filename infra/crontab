@@ -6,6 +6,6 @@
 # Kirby can only regenerate a thumbnail from its .jobs/*.json file, which the wipe also deletes. So
 # the page cache MUST be cleared in the same job, otherwise cached pages 404 their images until
 # the next deploy/Panel edit. Order matters: media first, then pages.
-# <HEARTBEAT_URL> is the Better Stack heartbeat, called only when the cleanup succeeds (kept on the
+# <HEARTBEAT_URL> is the heartbeat monitor URL, called only when the cleanup succeeds (kept on the
 # server, not in this repo).
 @weekly rm -rf /mnt/data-volume/media/pages/* /home/forge/invis/current/site/cache/the-invisible-cities.com/pages && curl -fsS <HEARTBEAT_URL>
