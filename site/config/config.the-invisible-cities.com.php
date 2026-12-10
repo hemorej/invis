@@ -99,5 +99,4 @@ return [
 		},
 	],
 
-	'sentry_dsn' => $env('SENTRY_DSN'),
 ];

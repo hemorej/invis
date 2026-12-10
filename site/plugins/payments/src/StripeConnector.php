@@ -90,11 +90,9 @@ class StripeConnector
 
 			return $session;
 		} catch( InvalidRequestException $se ) {
-			captureError( $se );
 			$this->logger->error( 'stripe error creating session', ['reason' => $se->getMessage()] );
 			throw new Exception( 'Stripe error creating session' );
 		} catch( Exception $e ) {
-			captureError( $e );
 			$this->logger->error( 'stripe general error creating session', ['reason' => $e->getMessage()] );
 			throw new Exception( 'Stripe general error' );
 		}
@@ -112,11 +110,9 @@ class StripeConnector
 		try {
 			return $this->stripe->checkout->sessions->retrieve( $sid, [] );
 		} catch( InvalidRequestException $se ) {
-			captureError( $se );
 			$this->logger->error( 'stripe error getting session', ['session_id' => $sid, 'reason' => $se->getMessage()] );
 			throw new Exception( 'Stripe error getting session' );
 		} catch( Exception $e ) {
-			captureError( $e );
 			$this->logger->error( 'stripe general error getting session', ['session_id' => $sid, 'reason' => $e->getMessage()] );
 			throw new Exception( 'Stripe general error' );
 		}
@@ -156,11 +152,9 @@ class StripeConnector
 			return $this->stripe->paymentIntents->retrieve( $pid, ['expand' => ['latest_charge']] );
 
 		} catch( InvalidRequestException $se ) {
-			captureError( $se );
 			$this->logger->error( 'stripe error getting payment intent', ['payment_intent_id' => $pid, 'reason' => $se->getMessage()] );
 			throw new Exception( "Stripe error getting payment intent" );
 		} catch( Exception $e ) {
-			captureError( $e );
 			$this->logger->error( 'stripe general error getting payment intent', ['payment_intent_id' => $pid, 'reason' => $e->getMessage()] );
 			throw new Exception( "Stripe general error" );
 		}
@@ -251,7 +245,6 @@ class StripeConnector
 
 			$this->logger->info( "stripe product synced", ['page' => $page->id(), 'product_id' => $productStripeId, 'variants' => count( $variants )] );
 		} catch( Exception $e ) {
-			captureError( $e );
 			$this->logger->error( "could not sync stripe product or prices", ['page' => $page->id(), 'reason' => $e->getMessage()] );
 		}
 	}

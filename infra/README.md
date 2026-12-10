@@ -11,7 +11,7 @@ everything specific to this site. Facts as of 2026-10-23.
 | Domain | `the-invisible-cities.com` (`www.` → 301 to the apex; port 80 → 301 to https) |
 | Stack | Kirby 6 flat-file CMS on PHP 8.5-FPM (`/run/php/php8.5-fpm.sock`), no database |
 | Site root | `/home/forge/invis/current/` → `releases/<id>/`, 4 releases kept (`deploy.conf`) |
-| Forge site id | `3311015` (survives only in the error-log name, which Vector and logrotate match on) |
+| Forge site id | `3311015` (survives only in the error-log name, which logrotate matches on) |
 | TLS | Let's Encrypt via certbot (webroot `/home/forge/.letsencrypt`), renewed by `certbot.timer`; certificate in `/etc/letsencrypt/live/the-invisible-cities.com/` |
 | Runs as | `forge` |
 
@@ -44,7 +44,7 @@ No daemons or queue workers. One scheduled job, in the `forge` user's crontab (`
 
 Everything Kirby writes (orders, journal, uploaded media, accounts) lands
 on the volume through those symlinks, so the volume snapshot is the backup of record.
-The secrets (Stripe, Mailgun, Fixer, ipapi, Sentry, the content salt and cookie key) are in the DigitalOcean secret
+The secrets (Stripe, Mailgun, Fixer, ipapi, the content salt and cookie key) are in the DigitalOcean secret
 `invis`; the production config `site/config/config.the-invisible-cities.com.php` is tracked and reads them from
 `/home/forge/invis/.env` (it refuses to run without the salt and cookie key). Kirby's `.license` stays on the volume.
 The old `/mnt/data-volume/site/config/config.php` is no longer linked in; keep it until the new setup has settled,
@@ -155,4 +155,4 @@ Request a not-yet-cached URL twice: no `ETag` the first time, an `ETag` the seco
 The vhost is self-contained and the site directory is our own (`/home/forge/invis`), so deleting the site in Forge
 removes nothing this app needs: no daemons, one `forge` crontab entry, volume links in `deploy.conf`. Still named
 after Forge: the error log (`3311015-error.log`) and the logrotate entry `forge-3311015`, which now also covers
-`/home/forge/invis/current/logs/`. Vector reads that path too (`util/infra/server/etc/vector/vector.yaml`).
+`/home/forge/invis/current/logs/`.
