@@ -4,11 +4,7 @@ User-agent: Googlebot
 User-agent: Google-InspectionTool
 User-agent: DuckDuckBot
 User-agent: Applebot
-User-agent: Qwantbot
-User-agent: Qwantify
-User-agent: MojeekBot
-User-agent: Kagibot
-User-agent: SeznamBot
+User-agent: bingbot
 User-agent: facebookexternalhit
 User-agent: Facebot
 User-agent: Twitterbot
@@ -52,7 +48,6 @@ User-agent: AzureAI-SearchBot
 User-agent: Baiduspider
 User-agent: bedrockbot
 User-agent: bigsur.ai
-User-agent: bingbot
 User-agent: BixelBot
 User-agent: Bravebot
 User-agent: Brightbot
@@ -141,6 +136,7 @@ User-agent: img2dataset
 User-agent: Instinct
 User-agent: ISSCyberRiskCrawler
 User-agent: kagi-fetcher
+User-agent: Kagibot
 User-agent: Kangaroo Bot
 User-agent: KeenableBot
 User-agent: Kimi-Agent
@@ -166,6 +162,7 @@ User-agent: MistralAI-Index
 User-agent: MistralAI-Training
 User-agent: MistralAI-User
 User-agent: MistralAI-User/1.0
+User-agent: MojeekBot
 User-agent: MoonshotBot
 User-agent: Mozilla-Tabstack
 User-agent: Muse
@@ -199,6 +196,8 @@ User-agent: Querit-SearchBot
 User-agent: QueritBot
 User-agent: QuillBot
 User-agent: quillbot.com
+User-agent: Qwantbot
+User-agent: Qwantify
 User-agent: QwenBot
 User-agent: Reflectionbot
 User-agent: SBIntuitionsBot
@@ -208,6 +207,7 @@ User-agent: ScryBot
 User-agent: SemrushBot-OCOB
 User-agent: SemrushBot-SWA
 User-agent: server.bromefields.com
+User-agent: SeznamBot
 User-agent: Shap-User
 User-agent: ShapBot
 User-agent: Sidetrade indexer bot
