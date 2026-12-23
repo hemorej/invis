@@ -85,7 +85,7 @@ return [
 
 	'auth' => [
 		'trials' => 3,
-		'challenges' => ['webauthn', 'totp', 'email'],
+		'challenges' => ['webauthn', 'totp'],
 		'methods' => [
 			'password' => ['2fa' => true],
 			'webauthn' => true,
