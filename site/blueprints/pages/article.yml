@@ -15,6 +15,23 @@ columns:
         help: Publishing date (01 January 2012).
         required: true
         default: today
+      trip_season:
+        label: Trip season
+        type: select
+        width: 1/2
+        options:
+          spring: spring
+          summer: summer
+          fall: fall
+          winter: winter
+        help: Travels only. Shown in the travels list.
+      trip_year:
+        label: Trip year
+        type: number
+        width: 1/2
+        min: 1990
+        step: 1
+        help: Travels only. Four digits, e.g. 2025.
       type:
         label: Type
         type: select

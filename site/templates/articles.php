@@ -8,19 +8,23 @@
 ?>
 
 <div class="flex items-center flex-wrap gap-52">
-	<div class="flex-1 min-w-300">
+	<div class="index-cover">
 		<div class="img-loader">
 			<img alt="<?= html($travels->first()->title()) ?> series cover" id="cover" class="db w-100 cover-photo" src="<?= html(getPreview($coverImage)) ?>">
 		</div>
 	</div>
-	<div class="flex flex-wrap min-w-300 gap-40 list-pair" style="flex:1.35;">
-		<div style="flex:1.3;min-width:180px;">
+	<div class="index-lists index-lists--stagger">
+		<div>
 			<span class="gold-lbl mb-22">— travels</span>
 			<?php foreach($travels as $article): ?>
-				<a data-preview="<?= html(getPreview($article->images()->first())) ?>" data-title="<?= html($article->title()) ?> series cover" class="cover lnk-content spectral f-18 lh-174 ttl" href="<?= html($article->url()) ?>"><?= html($article->title()->lower()) ?></a>
+				<?php
+					$season = $article->trip_season()->value();
+					$year = substr((string) $article->trip_year()->value(), -2);
+				?>
+				<a data-preview="<?= html(getPreview($article->images()->first())) ?>" data-title="<?= html($article->title()) ?> series cover" class="cover lnk-content spectral f-18 lh-174 ttl" href="<?= html($article->url()) ?>"><?= html($article->title()->lower()) ?><?php if($season && $year): ?>, <?= html($season) ?> <span class="index-year">&rsquo;<?= html($year) ?></span><?php endif ?></a>
 			<?php endforeach ?>
 		</div>
-		<div style="flex:1;min-width:150px;">
+		<div>
 			<span class="gold-lbl mb-22">— series</span>
 			<?php foreach($series as $article): ?>
 				<a data-preview="<?= html(getPreview($article->images()->first())) ?>" data-title="<?= html($article->title()) ?> series cover" class="cover lnk-content spectral f-18 lh-174 ttl" href="<?= html($article->url()) ?>"><?= html($article->title()->lower()) ?></a>
