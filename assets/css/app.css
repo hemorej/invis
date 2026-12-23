@@ -303,6 +303,14 @@ body { background: var(--bg); }
 .reach { display:flex; justify-content:flex-end; align-items:center; }
 .reach-count { order:-2; font-size:.72em; font-style:italic; line-height:1; color:var(--muted); }
 .reach-line { order:-1; flex:none; height:1px; margin:2px 10px 0 7px; background:var(--subtle); width:calc(var(--reach-min) + (var(--reach-max) - var(--reach-min)) * var(--reach, 0)); }
+.reach-list--mirror { text-align:left; }
+.reach-list--mirror .reach { justify-content:flex-start; }
+.reach-list--mirror .reach-line { order:0; margin:2px 7px 0 10px; }
+.reach-list--mirror .reach-count { order:0; }
+/* The series lines need room: tighter column gap, and the photo gives way before the list overflows. */
+@media (min-width:861px){
+  .index-lists--stagger { gap:56px; min-width:min-content; }
+}
 @media (max-width:860px){
   .index-cover { flex:1 1 100%; order:-1; }
   .index-lists { flex:1 1 100%; gap:100px; }
