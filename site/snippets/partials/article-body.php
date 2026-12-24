@@ -9,14 +9,11 @@
  * @var string $headline
  */
 $previewImage = $previewImage ?? $article->previewImage();
-$alt = html( $headline ?? $article->title() );
 ?>
 
 <?php if( $previewImage ): ?>
 	<section class="aspect-ratio aspect-ratio--6x4">
-		<div class="img-loader" style="aspect-ratio:<?= $previewImage->width() ?>/<?= $previewImage->height() ?>">
-			<img alt="<?= $alt ?>" class="lazy" data-srcset="<?= html( $previewImage->srcset() ) ?>">
-		</div>
+		<?php snippet( 'partials/photo', ['file' => $previewImage, 'alt' => $headline ?? $article->title(), 'sizes' => '(min-width: 1040px) 1040px, 100vw', 'eager' => true] ) ?>
 	</section>
 	<span class="cf db mb3"></span>
 <?php endif ?>

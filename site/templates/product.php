@@ -54,31 +54,26 @@
         <div style="flex:1;min-width:300px;position:sticky;top:48px;align-self:flex-start;">
             <?php if($page->type()->value() === 'print'): ?>
                 <?php
-                $variants = $page->variants()->toStructure();
-                $stock = 0;
-                foreach($variants as $variant)
-                    $stock += $variant->stock()->value();
+                $variants = $page->variants()->toStructure()->filter(fn($variant) => Cart::inStock($variant) !== false);
                 ?>
 
                 <h1 class="spectral fw3 f-38 lh-108 ink-dark ls-tight mt0 mb-4"><?= html($page->title()) ?></h1>
                 <p class="ttl spectral f-19 lh-14 ink-subtle mb-34 mt0"><?= html($page->parent()->title()) ?></p>
 
-                <?php if(count($variants) == 0 || $stock == 0): ?>
+                <?php if(count($variants) == 0): ?>
                     <span class="spectral f-18 ink-muted">Out of stock</span>
                 <?php else: ?>
                     <section class="variants">
                         <div style="display:flex;flex-direction:column;gap:14px;margin-bottom:32px;">
                             <?php $loopIdx = 0; foreach($variants as $variant): ?>
-                                <?php if(Cart::inStock($variant)): ?>
-                                    <a
-                                        class="variant-lnk spectral f-19 <?= $loopIdx === 0 ? 'variant-on' : 'variant-off' ?>"
-                                        data-option-variant='<?= html($variant->suuid()) ?>'
-                                        data-option-product='<?= html($page->title() . $variant->name()) ?>'
-                                        @click.prevent="makeActive($event)">
-                                        <span><?= html($variant->name()) ?></span>
-                                        <span class="ink-subtle">$<?= html($variant->price()) ?></span>
-                                    </a>
-                                <?php endif ?>
+                                <a
+                                    class="variant-lnk spectral f-19 <?= $loopIdx === 0 ? 'variant-on' : 'variant-off' ?>"
+                                    data-option-variant='<?= html($variant->suuid()) ?>'
+                                    data-option-product='<?= html($page->title() . $variant->name()) ?>'
+                                    @click.prevent="makeActive($event)">
+                                    <span><?= html($variant->name()) ?></span>
+                                    <span class="ink-subtle">$<?= html($variant->price()) ?></span>
+                                </a>
                             <?php $loopIdx++; endforeach ?>
                         </div>
 

@@ -40,10 +40,18 @@ document.addEventListener('alpine:init', function () {
         items: null,
 
         init() {
+            // left by updateCart(), shown once after its reload
+            var left = sessionStorage.getItem('leftInStock')
+            if (left !== null) {
+                sessionStorage.removeItem('leftInStock')
+                this.leftInStock = left
+                this.error = true
+            }
+
             // refs are only registered once the children have been initialised
             this.$nextTick(() => {
                 this.country = this.$refs.userLocation.value
-                this.total = parseInt(this.$refs.checkoutTotal.value)
+                this.total = parseFloat(this.$refs.checkoutTotal.value)
                 this.currencies = this.$refs.currencies.value
             })
         },
@@ -92,7 +100,7 @@ document.addEventListener('alpine:init', function () {
                 this.currencies = data.currencies
                 this.shipping = data.shipping
                 this.items = data.items
-                this.total += this.shipping
+                this.total = data.total
               })
               .catch(error => {
                 this.orderWaiting = false
@@ -107,27 +115,32 @@ document.addEventListener('alpine:init', function () {
             });
         },
         updateCart: function(event){
-            var id = event.target.id
-            var variant = event.target.getAttribute('data-variant')
-            var qty = event.target.value
-            var max = event.target.getAttribute('max')
+            var input = event.target
+            var max = parseInt(input.getAttribute('max'))
+            var qty = parseInt(input.value)
 
-            if(parseInt(qty) >= parseInt(max)){
-                event.target.value = max
-                this.leftInStock = max
-                this.error = true
-                return false;
-            }else{
-                postJson('/prints/cart', {
-                    id: id,
-                    action: "add",
-                    quantity: qty,
-                    csrf: this.$refs.inputCsrf.value
-                  })
-                  .then(function (response) {
-                    location.reload(true);
-                  })
+            if (isNaN(qty)) {
+                input.value = input.defaultValue
+                return
             }
+
+            var overStock = qty > max
+            if (overStock) input.value = qty = max
+
+            postJson('/prints/cart', {
+                id: input.id,
+                action: "add",
+                quantity: qty,
+                csrf: this.$refs.inputCsrf.value
+              })
+              .then(() => {
+                if (overStock) sessionStorage.setItem('leftInStock', max)
+                location.reload()
+              })
+              .catch(error => {
+                input.value = input.defaultValue
+                alert(error.message)
+              })
         },
         incQty: function(event){
             var row = event.target.closest('[data-qty-row]');

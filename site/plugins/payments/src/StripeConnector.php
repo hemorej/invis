@@ -70,7 +70,7 @@ class StripeConnector
 								'description' => $lineItem['description'],
 						  	],
 						],
-						'quantity' => 1
+						'quantity' => $lineItem['quantity']
 					];
 				}
 			}
@@ -162,7 +162,8 @@ class StripeConnector
 
 	/**
 	 * Creates or updates a Stripe Product and its Prices to match the given Kirby page.
-	 * Deactivates stale prices when the unit amount changes (Stripe prices are immutable).
+	 * Replaces a price when the unit amount changes (Stripe prices are immutable). Each new
+	 * id is saved as soon as it exists, so a failure halfway leaves every variant buyable.
 	 *
 	 * @param \Kirby\Cms\Page $page The print page whose variants drive Stripe product/price data
 	 * @return void
@@ -173,7 +174,6 @@ class StripeConnector
 	{
 		try {
 			$product = $page->content();
-			$fieldsToUpdate = [];
 
 			$productAttributes = [
 				'name' => $product->title()->value,
@@ -185,8 +185,7 @@ class StripeConnector
 			if( empty( $product->external_id()->value ) ) {
 				$stripeProduct = Product::create( $productAttributes );
 				$productStripeId = $stripeProduct->id;
-
-				$fieldsToUpdate['external_id'] = $productStripeId;
+				$page = $page->clone()->update( ['external_id' => $productStripeId] );
 			} else {
 				Product::update(
 					$product->external_id()->value,
@@ -197,50 +196,28 @@ class StripeConnector
 
 			$variants = $page->variants()->toStructure();
 			foreach( $variants as $variant ) {
-				if( empty( $variant->external_id()->value ) ) {
-					$createPrice = true;
-				} else {
-					// unit amount cannot be changed
-					// diff changes before we take destructive action
-					$price = Price::retrieve( $variant->external_id()->value );
-					if( $price->unit_amount != $variant->price()->value * 100 ) {
-						Price::update( $variant->external_id()->value, ['active' => false] );
-						$createPrice = true;
-					} else {
-						$createPrice = false;
-					}
-				}
+				$suuid = $variant->suuid()->value();
+				$oldPriceId = $variant->external_id()->value();
+				$unitAmount = (int) round( (float) $variant->price()->value() * 100 );
 
-				$storedVariant = $variants->findBy( 'suuid', $variant->suuid()->value() );
-				$updatedVariant = [];
-				if( empty( $storedVariant ) ) {
-					$storedVariant = $variant->content();
-				}
+				if( !empty( $oldPriceId ) && Price::retrieve( $oldPriceId )->unit_amount === $unitAmount )
+					continue;
 
-				if( $createPrice ) {
-					$priceAttributes = [
-						'product' => $productStripeId,
-						'unit_amount' => intval( $variant->price()->value ) * 100,
-						'currency' => 'CAD',
-						'lookup_key' => $variant->suuid()->value,
-						'transfer_lookup_key' => true,
-					];
-					$price = Price::create( $priceAttributes );
-					$updatedVariant['external_id'] = $price->id;
-				} else {
-					$updatedVariant['external_id'] = $storedVariant->external_id()->value();
-				}
+				$price = Price::create( [
+					'product' => $productStripeId,
+					'unit_amount' => $unitAmount,
+					'currency' => 'CAD',
+					'lookup_key' => $suuid,
+					'transfer_lookup_key' => true,
+				] );
 
-				$updatedVariant['suuid'] = $storedVariant->suuid()->value();
-				$updatedVariant['name'] = $storedVariant->name()->value();
-				$updatedVariant['price'] = $storedVariant->price()->value();
-				$updatedVariant['stock'] = $storedVariant->stock()->value();
+				// Re-read the page first: an order may have changed the stock during the Stripe calls.
+				$page = $page->clone();
+				$stored = $page->variants()->toStructure()->findBy( 'suuid', $suuid )->content()->toArray();
+				$page = addToStructure( $page, 'variants', ['external_id' => $price->id] + $stored );
 
-				$fieldsToUpdate['variants'][] = $updatedVariant;
-			}
-
-			if( !empty( $fieldsToUpdate ) ) {
-				$page->update( $fieldsToUpdate );
+				if( !empty( $oldPriceId ) )
+					Price::update( $oldPriceId, ['active' => false] );
 			}
 
 			$this->logger->info( "stripe product synced", ['page' => $page->id(), 'product_id' => $productStripeId, 'variants' => count( $variants )] );

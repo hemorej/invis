@@ -13,10 +13,8 @@ async function minify(code, loader) {
 	return result.code
 }
 
-async function buildJsBundle(vendorPaths, sourcePath, outPath) {
-	const parts = vendorPaths.map(read)
-	parts.push(await minify(read(sourcePath), 'js'))
-	write(outPath, parts.join('\n'))
+async function buildJs(sourcePath, outPath) {
+	write(outPath, await minify(read(sourcePath), 'js'))
 }
 
 // Alpine is shared by the cart and product pages: shipped as its own file so
@@ -37,9 +35,9 @@ async function buildCss() {
 
 async function main() {
 	await Promise.all([
-		buildJsBundle(['assets/js/vendor/lazyload.min.js'], 'assets/js/app.js', 'assets/dist/app.min.js'),
-		buildJsBundle([], 'assets/js/cart.js', 'assets/dist/cart.min.js'),
-		buildJsBundle([], 'assets/js/product.js', 'assets/dist/product.min.js'),
+		buildJs('assets/js/app.js', 'assets/dist/app.min.js'),
+		buildJs('assets/js/cart.js', 'assets/dist/cart.min.js'),
+		buildJs('assets/js/product.js', 'assets/dist/product.min.js'),
 		buildCss(),
 		copyAlpine(),
 	])

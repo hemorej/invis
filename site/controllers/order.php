@@ -17,13 +17,12 @@
 return function($site, $page, $kirby) {
 	$session = kirby()->session();
 
-	if($session->get('state') == 'success'){ // an order just went through
-		$order = $site->page('prints/orders')->draft($session->get('order'));
-		return [ 'state' => 'complete', 'order' => $order ];
-	}elseif($session->get('error')){
+	if($session->get('error')){
 		$message = $session->get('error');
 		$session->remove('error'); // flash: show the failure once
 		return [ 'state' => 'error', 'message' => $message];
+	}elseif($session->get('state') == 'success' && $order = $site->page('prints/orders')->draft($session->get('order'))){ // an order just went through
+		return [ 'state' => 'complete', 'order' => $order ];
 	}else{ // direct page load
 		return [ 'state' => 'no session'];
 	}

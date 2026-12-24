@@ -23,8 +23,10 @@ return function($site, $page, $kirby)
     $cart = new Cart();
 
     // Nothing to show and nothing to create: let Kirby render the page as-is.
-    if (!$session->get('txn') && get('action') != 'add')
+    if (!$session->get('txn') && get('action') != 'add') {
+        $cart->syncMenuCookie();
         return true;
+    }
 
     $token = get('csrf');
     if(csrf($token) === true)
@@ -32,10 +34,13 @@ return function($site, $page, $kirby)
         $action = get('action');
         // Item id is "uri::variant-uuid"; fall back to building it from separate fields.
         $id = get('id', implode('::', array(get('uri', ''), get('variant', ''))));
-        $quantity = intval(get('quantity'));
-        if ($action == 'add') $cart->add($id, $quantity);
+        $quantity = get('quantity'); // missing = add one more, 0 = remove the line
+        if ($action == 'add' && $quantity !== null && intval($quantity) === 0) $action = 'delete';
+        if ($action == 'add') $cart->add($id, intval($quantity));
         if ($action == 'delete') $cart->delete($id);
     }
+
+    $cart->syncMenuCookie();
 
     $txn = $cart->getCartPage();
     $subtotal = $cart->subtotal($cart->items());

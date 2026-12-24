@@ -1,11 +1,6 @@
 <?php
-if( isset( $meta ) ) {
-    $image = $meta['image'];
-    $url = $meta['url'];
-} else {
-    $image = page( 'projects/portfolio' )->images()->first()->resize( 600 )->url();
-    $url = site()->url();
-}
+$image = ( page()->images()->first() ?? page( 'projects/portfolio' )?->images()->first() )?->resize( 600 )->url() ?? '';
+$url = page()->url();
 
 $metaDesc = isset($pageDescription) ? $pageDescription : site()->description()->toString();
 

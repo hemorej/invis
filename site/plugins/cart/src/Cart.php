@@ -7,6 +7,7 @@ use Kirby\Cms\Collection;
 use Kirby\Cms\Page;
 use Kirby\Cms\Site;
 use Kirby\Data\Yaml;
+use Kirby\Http\Cookie;
 use Kirby\Http\Remote;
 use Kirby\Session\Session;
 use Kirby\Toolkit\A;
@@ -78,11 +79,16 @@ class Cart
 	 */
 	public function estimateCurrency( int|float $total ): string
 	{
+		// A recent failure is remembered briefly, so an API outage can't stall every page load.
+		if( $this->cache->get( 'rates-failed' ) )
+			return '';
+
 		try {
 			$rates = $this->getRates();
 		} catch( \Throwable $t ) {
 			// The estimate is cosmetic: never let a rates failure break the cart or checkout.
 			$this->logger->warning( "could not fetch currency rates", ['reason' => $t->getMessage()] );
+			$this->cache->set( 'rates-failed', true, 10 );
 			return '';
 		}
 
@@ -170,7 +176,7 @@ class Cart
 	 * @param \Kirby\Cms\Collection|\Kirby\Cms\Structure $items Cart items structure
 	 * @return int|float
 	 */
-	public function subtotal( $items ): int|float
+	public static function subtotal( $items ): int|float
 	{
 		$subtotal = 0;
 		foreach( $items as $item ) {
@@ -178,6 +184,17 @@ class Cart
 			$subtotal += $itemAmount * intval( $item->quantity()->value );
 		}
 		return $subtotal;
+	}
+
+	/**
+	 * Formats a CAD amount for display, always with two decimals (e.g. "92.32").
+	 *
+	 * @param int|float|string|null $amount
+	 * @return string
+	 */
+	public static function money( int|float|string|null $amount ): string
+	{
+		return number_format( (float) $amount, 2, '.', '' );
 	}
 
 	/**
@@ -253,6 +270,20 @@ class Cart
 			$return->append( $key, $item );
 
 		return $return;
+	}
+
+	/**
+	 * Keeps a script-readable `cart` cookie for as long as the cart has items.
+	 * Cached pages can't read the session, so the menu uses it to show the cart link.
+	 *
+	 * @return void
+	 */
+	public function syncMenuCookie(): void
+	{
+		if( $this->items()->isEmpty() )
+			Cookie::remove( 'cart' );
+		else
+			Cookie::set( 'cart', '1', ['lifetime' => $this->session->expiryTime(), 'httpOnly' => false] );
 	}
 
 	/**
@@ -350,6 +381,7 @@ class Cart
 				] );
 
 				$this->session->set( 'txn', $this->txnId );
+				$this->session->remove( ['state', 'order'] ); // left by a previous order
 			} else {
 				kirby()->impersonate( 'kirby' );
 				$this->getCartPage()->update( ['products' => Yaml::encode( $items )] + $this->expireStaleStripeSession() );
@@ -702,8 +734,9 @@ class Cart
 		$orderId = $this->getCartPage()->suuid()->value();
 
 		kirby()->impersonate( 'kirby' );
+		$order = $this->getCartPage();
 		try {
-			$this->getCartPage()->changeSlug( "ord-$orderId" );
+			$order = $order->changeSlug( "ord-$orderId" );
 		} catch( \Throwable $t ) {
 			$this->logger->error( "order paid but could not be renamed", ['txn' => $txn, 'order' => $orderId, 'reason' => $t->getMessage()] );
 			sendAlert( $txn, $orderId, $t->getMessage() );
@@ -711,8 +744,9 @@ class Cart
 		$this->cartPage = null;
 
 		$this->session->set( 'state', 'success' );
-		$this->session->set( 'order', str_replace( '_', '-', "ord-$orderId" ) );
+		$this->session->set( 'order', $order->slug() );
 		$this->session->remove( 'txn' );
+		$this->syncMenuCookie();
 	}
 
 	/**
