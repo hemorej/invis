@@ -76,7 +76,7 @@
                 </div>
                 <div class="spectral f-15 lh-14 ink-light mt1"><?= html($product->meta()->value()) ?></div>
             </div>
-            <div class="tr spectral f-18 lh-1 ink-body">CAD&nbsp;<?= html($item->amount()->value) ?></div>
+            <div class="tr spectral f-18 lh-1 ink-body">CAD&nbsp;<?= Cart::money($item->amount()->value()) ?></div>
             <div class="flex items-center justify-end gap-14">
                 <div class="flex items-center" style="border:1px solid var(--border)">
                     <button class="qty-btn" @click.prevent="decQty($event)">−</button>
@@ -106,9 +106,9 @@
 
         <!-- Totals -->
         <div class="flex bt-rule mt-40 pt-30 flex-wrap" style="justify-content:space-between;align-items:flex-start;gap:30px">
-            <a href="./prints" class="spectral f-18 lh-1 ink-subtle no-underline" style="white-space:nowrap">« continue shopping</a>
+            <a href="/prints" class="spectral f-18 lh-1 ink-subtle no-underline" style="white-space:nowrap">« continue shopping</a>
             <div style="margin-left:auto;text-align:right;min-width:260px">
-                <div class="spectral ink-dark" style="font-size:25px;line-height:1">total CAD <span x-text="total"></span></div>
+                <div class="spectral ink-dark" style="font-size:25px;line-height:1">total CAD <span x-text="total.toFixed(2)"></span></div>
                 <div class="spectral f-15 lh-1 ink-light mt2">≈ <span x-text="currencies"></span></div>
             </div>
         </div>
@@ -194,7 +194,7 @@
                 </div>
                 <div class="spectral f-15 lh-14 ink-light mt1"><?= html($product->meta()->value()) ?></div>
             </div>
-            <div class="spectral f-18 lh-1 ink-body ml-auto" style="white-space:nowrap">CAD&nbsp;<?= html($item->amount()->value) ?> · ×<?= html($item->quantity()) ?></div>
+            <div class="spectral f-18 lh-1 ink-body ml-auto" style="white-space:nowrap">CAD&nbsp;<?= Cart::money($item->amount()->value()) ?> · ×<?= html($item->quantity()) ?></div>
         </div>
         <?php endforeach ?>
 
@@ -210,9 +210,9 @@
             <div style="margin-left:auto;text-align:right;min-width:240px">
                 <div class="flex mb-22" style="justify-content:flex-end;gap:64px">
                     <span class="spectral f-18 lh-1 ink-muted">shipping</span>
-                    <span class="spectral f-18 lh-1 ink-body">CAD <span x-text="shipping"></span></span>
+                    <span class="spectral f-18 lh-1 ink-body">CAD <span x-text="shipping.toFixed(2)"></span></span>
                 </div>
-                <div class="spectral ink-dark" style="font-size:25px;line-height:1">total CAD <span x-text="total"></span></div>
+                <div class="spectral ink-dark" style="font-size:25px;line-height:1">total CAD <span x-text="total.toFixed(2)"></span></div>
                 <div class="spectral f-15 lh-1 ink-light mt2">≈ <span x-text="currencies"></span></div>
             </div>
         </div>

@@ -1,23 +1,14 @@
 <?php snippet('partials/header') ?>
 <?php snippet('partials/menu') ?>
+<?php use \Cart\Cart; ?>
 <script>sessionStorage.removeItem('cart');</script>
 
 <?php if($state == 'complete'): ?>
 
     <?php
-    $items = [];
-    $subtotal = 0;
-    foreach($order->products()->yaml() as $product) {
-        $items[] = [
-            'variant'  => $product['variant'],
-            'name'     => $product['name'],
-            'quantity' => $product['quantity'],
-            'price'    => $product['amount'],
-        ];
-        $subtotal += intval($product['quantity'] * $product['amount']);
-    }
+    $items      = $order->products()->toStructure();
     $shipping   = (float) $order->shipping()->value;
-    $grandTotal = $subtotal + $shipping;
+    $grandTotal = Cart::subtotal($items) + $shipping;
     $customer   = $order->customer()->yaml();
     $address    = $customer['address'];
     ?>
@@ -36,16 +27,16 @@
             <div style="display:grid;grid-template-columns:1fr auto;column-gap:48px;row-gap:15px;max-width:440px;align-items:baseline">
                 <?php foreach($items as $item): ?>
                     <span class="spectral f-18 lh-copy ink-body">
-                        <?= html($item['name']) ?>
-                        <span class="ink-subtle"> — <?= html($item['variant']) ?> &middot; &times;<?= html($item['quantity']) ?></span>
+                        <?= html($item->name()) ?>
+                        <span class="ink-subtle"> — <?= html($item->variant()) ?> &middot; &times;<?= html($item->quantity()) ?></span>
                     </span>
-                    <span class="spectral f-18 lh-copy ink-body tr" style="white-space:nowrap">CAD&nbsp;<?= html($item['price'] * $item['quantity']) ?></span>
+                    <span class="spectral f-18 lh-copy ink-body tr" style="white-space:nowrap">CAD&nbsp;<?= Cart::money(Cart::subtotal([$item])) ?></span>
                 <?php endforeach ?>
                 <span class="spectral f-18 lh-copy ink-muted">shipping</span>
-                <span class="spectral f-18 lh-copy ink-muted tr" style="white-space:nowrap">CAD&nbsp;<?= html($shipping) ?></span>
+                <span class="spectral f-18 lh-copy ink-muted tr" style="white-space:nowrap">CAD&nbsp;<?= Cart::money($shipping) ?></span>
                 <div style="grid-column:1/3;border-top:1px solid var(--rule);margin:8px 0 4px"></div>
                 <span class="spectral fw5 f-19 lh-14 ink-dark">total</span>
-                <span class="spectral fw5 f-19 lh-14 ink-dark tr" style="white-space:nowrap">CAD&nbsp;<?= html(intval($grandTotal)) ?></span>
+                <span class="spectral fw5 f-19 lh-14 ink-dark tr" style="white-space:nowrap">CAD&nbsp;<?= Cart::money($grandTotal) ?></span>
             </div>
         </div>
 
@@ -64,7 +55,7 @@
         </div>
     </div>
 
-    <a href="./prints" class="spectral f-18 lh-1 ink-subtle no-underline mt-72 dib">« continue shopping</a>
+    <a href="/prints" class="spectral f-18 lh-1 ink-subtle no-underline mt-72 dib">« continue shopping</a>
 
 <?php snippet('partials/footer') ?>
 

@@ -170,7 +170,7 @@ class Cart
 	 * @param \Kirby\Cms\Collection|\Kirby\Cms\Structure $items Cart items structure
 	 * @return int|float
 	 */
-	public function subtotal( $items ): int|float
+	public static function subtotal( $items ): int|float
 	{
 		$subtotal = 0;
 		foreach( $items as $item ) {
@@ -178,6 +178,17 @@ class Cart
 			$subtotal += $itemAmount * intval( $item->quantity()->value );
 		}
 		return $subtotal;
+	}
+
+	/**
+	 * Formats a CAD amount for display, always with two decimals (e.g. "92.32").
+	 *
+	 * @param int|float|string|null $amount
+	 * @return string
+	 */
+	public static function money( int|float|string|null $amount ): string
+	{
+		return number_format( (float) $amount, 2, '.', '' );
 	}
 
 	/**
@@ -350,6 +361,7 @@ class Cart
 				] );
 
 				$this->session->set( 'txn', $this->txnId );
+				$this->session->remove( ['state', 'order'] ); // left by a previous order
 			} else {
 				kirby()->impersonate( 'kirby' );
 				$this->getCartPage()->update( ['products' => Yaml::encode( $items )] + $this->expireStaleStripeSession() );
@@ -702,8 +714,9 @@ class Cart
 		$orderId = $this->getCartPage()->suuid()->value();
 
 		kirby()->impersonate( 'kirby' );
+		$order = $this->getCartPage();
 		try {
-			$this->getCartPage()->changeSlug( "ord-$orderId" );
+			$order = $order->changeSlug( "ord-$orderId" );
 		} catch( \Throwable $t ) {
 			$this->logger->error( "order paid but could not be renamed", ['txn' => $txn, 'order' => $orderId, 'reason' => $t->getMessage()] );
 			sendAlert( $txn, $orderId, $t->getMessage() );
@@ -711,7 +724,7 @@ class Cart
 		$this->cartPage = null;
 
 		$this->session->set( 'state', 'success' );
-		$this->session->set( 'order', str_replace( '_', '-', "ord-$orderId" ) );
+		$this->session->set( 'order', $order->slug() );
 		$this->session->remove( 'txn' );
 	}
 

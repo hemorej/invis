@@ -1,5 +1,6 @@
 <?php
 
+use Cart\Cart;
 use Logger\Logger;
 use Mailbun\Mailbun;
 
@@ -34,17 +35,9 @@ class ShippingHandler
 		if( $status == 'shipped' && $oldStatus != $status ) {
 			$customer = $page->customer()->yaml();
 
-			$collection = new \Collection();
-			$subtotal = 0;
-
 			$items = $page->products()->toStructure();
-			foreach( $items as $key => $item ) {
-				$collection->append( $key, $item );
-				$subtotal += intval( $item->quantity()->value * $item->amount()->value );
-			}
-
 			$shipping = (float) $page->shipping()->value;
-			$total = $subtotal + $shipping;
+			$total = Cart::subtotal( $items ) + $shipping;
 
 			try {
 				$mailbun = new Mailbun();

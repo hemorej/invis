@@ -153,23 +153,21 @@
                                       <td class="td"><?= html($item->name()) ?><br />
                                       	<em><?= html($item->variant()) ?> x<?= html($item->quantity()) ?></em>
                                       </td>
-                                      <td class="td">— $<?= html(intval($item->amount()->value) * intval($item->quantity()->value)) ?></td>
+                                      <td class="td">— $<?= \Cart\Cart::money(\Cart\Cart::subtotal([$item])) ?></td>
                                     </tr>
                                   <?php endforeach ?>
                                   <tr class="tr">
                                     <td class="td">Shipping</td>
-                                    <td class="td">— $<?= html($shipping) ?></td>
+                                    <td class="td">— $<?= \Cart\Cart::money($shipping) ?></td>
                                   </tr>
                                   <tr class="tr">
                                     <td class="td"><b>Total</b></td>
-                                    <td class="td">— <b>$<?= html(intval($total)) ?></b></td>
+                                    <td class="td">— <b>$<?= \Cart\Cart::money($total) ?></b></td>
                                   </tr>
                                 </table>
                               </td>
                               <?php
-                                $street2Format = $street2;
-                                if(!empty($street2))
-                                  $street2Format .= '<br />';
+                                $street2Format = empty($street2) ? '' : html($street2) . '<br />';
                               ?>
 
                               <td class="column col-sm-12" width="400" style="width: 50%" align="left" valign="top"><b>Shipping information</b><br/><?= html($fullName) ?><br/><?= html($street1) ?><br/><?= $street2Format ?> <?= html($city) ?>, <?= html($province) ?><br/><?= html($postcode) ?><br/><?= html($country) ?><br/><br/><?= html($email) ?><br/> </td>
