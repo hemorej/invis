@@ -75,41 +75,35 @@
 	<?php if($current->isPortrait() && $hasNextPortrait): ?>
 		<div class="mw8 center">
 			<section class="fl w-50 pt4-m pb4-m pr4-l pr2">
-				<div class="img-loader" style="aspect-ratio:<?= $current->width() ?>/<?= $current->height() ?>">
-					<img alt="<?= html($headline) ?>" class="lazy" data-srcset="<?= html($current->srcset('vertical')) ?>">
-				</div>
+				<?php snippet('partials/photo', ['file' => $current, 'alt' => $headline, 'sizes' => '(min-width: 1040px) 520px, 50vw', 'eager' => $loopIdx === 0]) ?>
 			</section>
 			<section class="fr w-50 pt4-m pb4-m pl4-l pl2">
-				<div class="img-loader" style="aspect-ratio:<?= $next->width() ?>/<?= $next->height() ?>">
-					<img alt="<?= html($headline) ?>" class="lazy" data-srcset="<?= html($next->srcset('vertical')) ?>">
-				</div>
+				<?php snippet('partials/photo', ['file' => $next, 'alt' => $headline, 'sizes' => '(min-width: 1040px) 520px, 50vw', 'eager' => $loopIdx === 0]) ?>
 			</section>
 		</div>
 		<?php $skip = true ?>
 	<?php else: ?>
+		<?php $sizes = '(min-width: 1040px) 1040px, 100vw' ?>
 		<?php if(page()->parent()->title() == 'journal'): ?>
 			<?php if($current->isPortrait()): ?>
+				<?php $sizes = '(min-width: 761px) 660px, 100vw' ?>
 				<section class="article-portrait">
 			<?php else: ?>
 				<section class="aspect-ratio aspect-ratio--6x4">
 			<?php endif ?>
 		<?php else: ?>
 			<?php if($current->isPortrait()): ?>
+				<?php $sizes = '(min-width: 512px) 512px, 100vw' ?>
 				<section class="mw6 db center pa5">
 			<?php elseif($current->isSquare()): ?>
+				<?php $sizes = '(min-width: 512px) 512px, 100vw' ?>
 				<section class="mw6 db pv5">
 			<?php else: ?>
 				<section class="aspect-ratio aspect-ratio--6x4">
 			<?php endif ?>
 		<?php endif ?>
 
-		<div class="img-loader" style="aspect-ratio:<?= $current->width() ?>/<?= $current->height() ?>">
-			<?php if($current->isPortrait()): ?>
-				<img alt="<?= html($headline) ?>" class="lazy" data-srcset="<?= html($current->srcset('vertical')) ?>">
-			<?php else: ?>
-				<img alt="<?= html($headline) ?>" class="lazy" data-srcset="<?= html($current->srcset()) ?>">
-			<?php endif ?>
-		</div>
+		<?php snippet('partials/photo', ['file' => $current, 'alt' => $headline, 'sizes' => $sizes, 'eager' => $loopIdx === 0]) ?>
 		</section>
 	<?php endif ?>
 	<span class="cf db mb3"></span>
@@ -141,11 +135,6 @@
 
 <?php snippet('partials/footer', ['ldjson' => $structuredData], false, true) ?>
 <?php slot('scripts') ?>
-	<?php if(@option('env') == 'prod'): ?>
-		<?= js('assets/dist/app.min.js', ['defer' => true]) ?>
-	<?php else: ?>
-		<?= js('https://cdn.jsdelivr.net/npm/vanilla-lazyload@17.3.0/dist/lazyload.min.js', ['defer' => true]) ?>
-		<?= js('assets/js/app.js', ['defer' => true]) ?>
-	<?php endif ?>
+	<?php snippet('partials/app-scripts') ?>
 <?php endslot() ?>
 <?php endsnippet() ?>

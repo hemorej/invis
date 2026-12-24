@@ -78,11 +78,16 @@ class Cart
 	 */
 	public function estimateCurrency( int|float $total ): string
 	{
+		// A recent failure is remembered briefly, so an API outage can't stall every page load.
+		if( $this->cache->get( 'rates-failed' ) )
+			return '';
+
 		try {
 			$rates = $this->getRates();
 		} catch( \Throwable $t ) {
 			// The estimate is cosmetic: never let a rates failure break the cart or checkout.
 			$this->logger->warning( "could not fetch currency rates", ['reason' => $t->getMessage()] );
+			$this->cache->set( 'rates-failed', true, 10 );
 			return '';
 		}
 

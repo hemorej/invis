@@ -25,11 +25,6 @@ if( $template === 'cart' ) {
     $frame = ['https://js.stripe.com', 'https://hooks.stripe.com'];
 }
 
-// outside production, article pages load lazyload from a CDN
-if( option( 'env' ) !== 'prod' ) {
-    $script[] = 'https://cdn.jsdelivr.net';
-}
-
 $policy = implode( '; ', [
     "default-src 'self'",
     'script-src ' . implode( ' ', $script ),

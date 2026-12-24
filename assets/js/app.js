@@ -6,6 +6,7 @@ for (var i = 0; i < classname.length; i++) {
 
 function setPreview(){
     var cover = document.getElementById('cover')
+    if (!cover) return
     var loader = cover.closest('.img-loader')
     if (loader) loader.classList.remove('is-loaded')
     cover.setAttribute("src", this.getAttribute('data-preview'))
@@ -23,10 +24,4 @@ for (var j = 0; j < loaderImages.length; j++) {
         if (img.complete && img.naturalWidth) markLoaded()
         img.addEventListener('load', markLoaded)
     })(loaderImages[j]);
-}
-
-if (typeof LazyLoad !== 'undefined') {
-    var lazyLoadInstance = new LazyLoad({
-        elements_selector: ".lazy"
-    });
 }

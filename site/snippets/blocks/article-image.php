@@ -20,9 +20,7 @@ $alt     = !empty( $caption ) ? $caption : $file->alt()->or( '' )->value();
 	<?php else: ?>
 		<div class="aspect-ratio aspect-ratio--6x4">
 	<?php endif ?>
-		<div class="img-loader" style="aspect-ratio:<?= $file->width() ?>/<?= $file->height() ?>">
-			<img alt="<?= html( $alt ) ?>" class="lazy" data-srcset="<?= html( $file->srcset( $file->isPortrait() ? 'vertical' : 'default' ) ) ?>">
-		</div>
+		<?php snippet( 'partials/photo', ['file' => $file, 'alt' => $alt, 'sizes' => '(min-width: 768px) 768px, 100vw'] ) ?>
 	</div>
 	<?php if( !empty( $caption ) ): ?>
 		<figcaption class="article-caption spectral"><?= html( $caption ) ?></figcaption>
