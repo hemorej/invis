@@ -71,6 +71,16 @@ App::plugin( 'cart/cart', [
 						return $fail( 'Your cart is empty', 409 );
 					}
 
+					// Stock may have sold since the item was added; don't take payment for it.
+					foreach( $cart->items() as $item ) {
+						$quantity = (int) $item->quantity()->value();
+						$available = $cart->updateQty( (string) $item->id(), $quantity );
+						if( $available < $quantity ) {
+							$logger->warning( "address submission rejected, insufficient stock", ['txn' => $txn, 'item' => (string) $item->id(), 'requested' => $quantity, 'available' => $available] );
+							return $fail( "Sorry, there's only $available left of {$item->name()->value()}, please update your cart", 409 );
+						}
+					}
+
 					$cart->setCustomer( $customer );
 					$shipping = $cart->addShipping( $country, $email );
 				} catch( \Throwable $t ) {
