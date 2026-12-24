@@ -7,6 +7,7 @@ use Kirby\Cms\Collection;
 use Kirby\Cms\Page;
 use Kirby\Cms\Site;
 use Kirby\Data\Yaml;
+use Kirby\Http\Cookie;
 use Kirby\Http\Remote;
 use Kirby\Session\Session;
 use Kirby\Toolkit\A;
@@ -269,6 +270,20 @@ class Cart
 			$return->append( $key, $item );
 
 		return $return;
+	}
+
+	/**
+	 * Keeps a script-readable `cart` cookie for as long as the cart has items.
+	 * Cached pages can't read the session, so the menu uses it to show the cart link.
+	 *
+	 * @return void
+	 */
+	public function syncMenuCookie(): void
+	{
+		if( $this->items()->isEmpty() )
+			Cookie::remove( 'cart' );
+		else
+			Cookie::set( 'cart', '1', ['lifetime' => $this->session->expiryTime(), 'httpOnly' => false] );
 	}
 
 	/**
@@ -731,6 +746,7 @@ class Cart
 		$this->session->set( 'state', 'success' );
 		$this->session->set( 'order', $order->slug() );
 		$this->session->remove( 'txn' );
+		$this->syncMenuCookie();
 	}
 
 	/**

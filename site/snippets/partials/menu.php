@@ -9,8 +9,8 @@
 				?>
 				<a class="<?= html($cls) ?>" href="<?= html($p->url()) ?>"><?= html($p->title()) ?></a>
 			<?php endforeach ?>
-			<?php /* Always shown: this menu is part of statically cached pages, so it can't depend on the session. */ ?>
-			<?php $cls = 'nav-lnk ' . ($site->page()->title() == 'cart' ? 'nav-lnk-on' : 'nav-lnk-off'); ?>
+			<?php /* Hidden unless <html> has .has-cart (partials/csp.php): this menu is part of cached pages, so it can't read the session. */ ?>
+			<?php $cls = 'cart-lnk nav-lnk ' . ($site->page()->title() == 'cart' ? 'nav-lnk-on' : 'nav-lnk-off'); ?>
 			<a class="<?= html($cls) ?>" href="/prints/cart">cart</a>
 		</nav>
 	</header>

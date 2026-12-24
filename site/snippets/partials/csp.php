@@ -5,7 +5,11 @@
 
 $template = page()->intendedTemplate()->name();
 
-$script = ["'self'"];
+// Reveals the menu's cart link. Runs in the browser because most pages are cached for
+// everyone; the cookie is kept by Cart::syncMenuCookie().
+$cartScript = "if(/(^|; )cart=/.test(document.cookie))document.documentElement.classList.add('has-cart')";
+
+$script = ["'self'", "'sha256-" . base64_encode( hash( 'sha256', $cartScript, true ) ) . "'"];
 $connect = ["'self'"];
 $frame = ["'none'"];
 
@@ -40,3 +44,4 @@ $policy = implode( '; ', [
 ] );
 ?>
 <meta http-equiv="Content-Security-Policy" content="<?= html( $policy ) ?>">
+<script><?= $cartScript ?></script>

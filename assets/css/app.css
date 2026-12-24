@@ -103,6 +103,8 @@ body { background: var(--bg); }
 .nav-lnk-on { color:var(--ink-soft); border-bottom-color:var(--accent); }
 .nav-lnk-off { color:var(--subtle); }
 .nav-lnk-off:hover { color:var(--accent); }
+.cart-lnk { display:none; }
+.has-cart .cart-lnk { display:block; }
 .lnk-content { font-family:'Spectral',Georgia,serif; text-decoration:none; color:var(--ink-soft); display:block; white-space:nowrap; }
 .lnk-content:hover { color:var(--accent); }
 .lnk-muted { font-family:'Spectral',Georgia,serif; text-decoration:none; color:var(--muted); }

@@ -23,8 +23,10 @@ return function($site, $page, $kirby)
     $cart = new Cart();
 
     // Nothing to show and nothing to create: let Kirby render the page as-is.
-    if (!$session->get('txn') && get('action') != 'add')
+    if (!$session->get('txn') && get('action') != 'add') {
+        $cart->syncMenuCookie();
         return true;
+    }
 
     $token = get('csrf');
     if(csrf($token) === true)
@@ -37,6 +39,8 @@ return function($site, $page, $kirby)
         if ($action == 'add') $cart->add($id, intval($quantity));
         if ($action == 'delete') $cart->delete($id);
     }
+
+    $cart->syncMenuCookie();
 
     $txn = $cart->getCartPage();
     $subtotal = $cart->subtotal($cart->items());
