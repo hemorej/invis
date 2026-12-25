@@ -6,6 +6,7 @@ use Kirby\Cache\Cache;
 use Kirby\Cms\Collection;
 use Kirby\Cms\Page;
 use Kirby\Cms\Site;
+use Kirby\Content\VersionCache;
 use Kirby\Data\Yaml;
 use Kirby\Http\Cookie;
 use Kirby\Http\Remote;
@@ -443,6 +444,55 @@ class Cart
 	}
 
 	/**
+	 * Brings cart lines back in line with their variants' current prices. A price
+	 * change retires the old Stripe price, so a cart still holding it could not
+	 * check out. A cart whose Stripe session was already paid is left alone.
+	 *
+	 * @return bool True when a line changed
+	 * @throws \Exception When the state of an existing Stripe session can't be read
+	 */
+	public function refreshPrices(): bool
+	{
+		$cartPage = $this->getCartPage();
+		if( empty( $cartPage ) ) return false;
+
+		$items = $cartPage->products()->yaml();
+		$changed = false;
+
+		foreach( $items as $key => $item ) {
+			$variant = $this->site->page( $item['uri'] )?->variants()->toStructure()->findBy( 'suuid', (string) ( $item['suuid'] ?? '' ) );
+			if( empty( $variant ) ) continue;
+
+			$price = $variant->price()->value();
+			$priceId = (string) $variant->external_id()->value();
+			if( (float) $item['amount'] === (float) $price && (string) ( $item['price_external_id'] ?? '' ) === $priceId )
+				continue;
+
+			$items[$key]['amount'] = $price;
+			$items[$key]['price_external_id'] = $priceId;
+			$changed = true;
+		}
+
+		if( !$changed ) return false;
+
+		$sid = $cartPage->stripe_session_id()->value();
+		if( !empty( $sid ) ) {
+			$stripe = new Stripe();
+			// A session that can't be expired is either already expired or already paid.
+			if( !$stripe->expireSession( $sid ) && $stripe->retrieveSession( $sid )->status === 'complete' )
+				return false;
+		}
+
+		kirby()->impersonate( 'kirby' );
+		$cartPage->update( ['products' => Yaml::encode( $items ), 'stripe_session_id' => ''] );
+		$this->cartPage = null;
+
+		$this->logger->info( "cart prices updated", ['txn' => $this->session->get( 'txn' )] );
+
+		return true;
+	}
+
+	/**
 	 * Removes a line from the cart by its "uri::suuid" id.
 	 *
 	 * @param string $id Variant id to remove
@@ -577,9 +627,7 @@ class Cart
 			}
 
 			// Serialize processing per order; take the lock before reading any order content.
-			$lock = fopen( kirby()->root( 'cache' ) . '/order-' . preg_replace( '/[^a-z0-9]/i', '', $txn ) . '.lock', 'c' );
-			if( $lock === false || !flock( $lock, LOCK_EX ) )
-				throw new \Exception( 'Could not lock order for processing' );
+			$lock = $this->lock( 'order-' . preg_replace( '/[^a-z0-9]/i', '', $txn ) );
 
 			$cartPage = $this->getCartPage();
 			if( empty( $cartPage ) ) {
@@ -623,13 +671,38 @@ class Cart
 			$this->session->set( 'error', 'There was an unspecified error with the site, I have been notified of this issue. You may try again later' );
 			return false;
 		} finally {
-			if( is_resource( $lock ) ) {
-				flock( $lock, LOCK_UN );
-				fclose( $lock );
-			}
+			$this->unlock( $lock );
 		}
 
 		return true;
+	}
+
+	/**
+	 * Takes an exclusive file lock, waiting for any other holder.
+	 *
+	 * @param string $name Lock name
+	 * @return resource To be passed to unlock()
+	 * @throws \Exception When the lock can't be taken
+	 */
+	private function lock( string $name )
+	{
+		$lock = fopen( kirby()->root( 'cache' ) . '/' . $name . '.lock', 'c' );
+		if( $lock === false || !flock( $lock, LOCK_EX ) )
+			throw new \Exception( 'Could not take the ' . $name . ' lock' );
+
+		return $lock;
+	}
+
+	/**
+	 * @param resource|null|false $lock A handle from lock(); anything else is ignored
+	 * @return void
+	 */
+	private function unlock( $lock ): void
+	{
+		if( is_resource( $lock ) ) {
+			flock( $lock, LOCK_UN );
+			fclose( $lock );
+		}
 	}
 
 	/**
@@ -657,6 +730,8 @@ class Cart
 	 * Throws (aborting order finalization) if a variant is missing or would
 	 * go negative.
 	 *
+	 * Stock is shared by all orders, so one lock covers the read, check and write.
+	 *
 	 * @return void
 	 * @throws \Throwable
 	 */
@@ -667,6 +742,30 @@ class Cart
 
 		// Draft/order flows run as an anonymous visitor; stock writes need elevated rights.
 		kirby()->impersonate( 'kirby' );
+
+		$lock = $this->lock( 'inventory' );
+		try {
+			// Kirby keeps content it has read for the whole request: drop it, so
+			// the stock reflects orders finalized while we waited for the lock.
+			VersionCache::reset();
+			$this->deductStock( $cartItems );
+		} finally {
+			$this->unlock( $lock );
+		}
+
+		$this->logger->info( "inventory updated after order", ['txn' => $this->session->get( 'txn' ), 'order' => $orderId] );
+	}
+
+	/**
+	 * Validates every line, then writes the new stock levels. Call with the
+	 * inventory lock held.
+	 *
+	 * @param array $cartItems Cart rows
+	 * @return void
+	 * @throws \Throwable
+	 */
+	private function deductStock( array $cartItems ): void
+	{
 
 		// Phase 1: validate every line before writing anything, so a late failure
 		// can't leave the stock half-deducted for an order that never finalizes.
@@ -698,8 +797,6 @@ class Cart
 		foreach( array_keys( $changed ) as $uri ) {
 			$this->site->page( $uri )->update( ['variants' => Yaml::encode( array_values( $variantsByUri[$uri] ) )] );
 		}
-
-		$this->logger->info( "inventory updated after order", ['txn' => $this->session->get( 'txn' ), 'order' => $orderId] );
 	}
 
 	/**
