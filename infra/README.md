@@ -36,14 +36,25 @@ No daemons or queue workers. One scheduled job, in the `forge` user's crontab (`
   .env                       rendered by the deploy from the DO secret `invis` (0600); read by the production config
   current -> releases/<id>
   releases/<id>/             built on the GitHub runner: tracked tree + Kirby/plugins (submodules) + assets/dist
-    site/config/.license, site/accounts, media, assets/font
+    site/config/.license, site/accounts, site/sessions, logs, media, assets/font
     content/{1_projects,2_prints,3_journal,journal-series,travels}, content/4_about/j_by_manu.jpg
                              -> /mnt/data-volume/…  (LINKS in deploy.conf)
 /mnt/data-volume/            15 GB block volume, the only persistent state
 ```
 
-Everything Kirby writes (orders, journal, uploaded media, accounts) lands
+What must outlive a deploy (orders, journal, uploaded media, accounts, sessions, logs) lands
 on the volume through those symlinks, so the volume snapshot is the backup of record.
+
+**Adding the sessions and logs links** (once, since `deploy.conf` is applied by hand):
+
+1. As `forge`, create the directories and copy what the live release holds:
+   `mkdir -p /mnt/data-volume/site/sessions /mnt/data-volume/logs`, then
+   `cp -a /home/forge/invis/current/site/sessions/. /mnt/data-volume/site/sessions/` and
+   `cp -a /home/forge/invis/current/logs/. /mnt/data-volume/logs/`. If `forge` can't create them,
+   do so as root and `chown forge:forge` both.
+2. As root, copy `deploy.conf` to `/etc/deploy/apps/invis.conf`.
+3. Run the Deploy workflow on `master` soon after, so little is written between the copy and the switch.
+
 The secrets (Stripe, Mailgun, Fixer, ipapi, the content salt and cookie key) are in the DigitalOcean secret
 `invis`; the production config `site/config/config.the-invisible-cities.com.php` is tracked and reads them from
 `/home/forge/invis/.env` (it refuses to run without the salt and cookie key). Kirby's `.license` stays on the volume.

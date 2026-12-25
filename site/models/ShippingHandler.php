@@ -64,6 +64,8 @@ class ShippingHandler
 				$this->logger->info( "shipping confirmation email sent", ['order' => $page->suuid()->value(), 'email' => maskEmail( $customer['email'] )] );
 			} catch( \Throwable $t ) {
 				$this->logger->error( "shipping confirmation email failed", ['order' => $page->suuid()->value(), 'reason' => $t->getMessage()] );
+				sendAlert( null, $page->suuid()->value(), 'The shipping email was not sent. Set the order back to paid, then to shipped, to send it again. ' . $t->getMessage() );
+				return; // no shipping date: the customer hasn't been told
 			}
 
 			$page->update( [

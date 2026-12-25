@@ -71,6 +71,12 @@ App::plugin( 'cart/cart', [
 						return $fail( 'Your cart is empty', 409 );
 					}
 
+					// Don't take payment at a price the visitor hasn't seen.
+					if( $cart->refreshPrices() ) {
+						$logger->warning( "address submission rejected, prices changed", ['txn' => $txn] );
+						return $fail( 'Prices have changed, please reload the page to see your updated cart', 409 );
+					}
+
 					// Stock may have sold since the item was added; don't take payment for it.
 					foreach( $cart->items() as $item ) {
 						$quantity = (int) $item->quantity()->value();
