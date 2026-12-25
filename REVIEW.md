@@ -30,6 +30,7 @@ Security:
 Orders and money:
 
 - An order is finalized only after the session id matches and the payment is confirmed. It is never finalized, deducted or emailed twice: keep the per-order lock and the `pending` check.
+- Stock is shared by all orders: read, check and write it under the inventory lock, from freshly read content.
 - All order lines are validated before any inventory is written.
 - A blank stock field means unlimited and is never deducted.
 - Variant prices are strings in CAD and Stripe amounts are integer cents. Round before casting.
@@ -66,3 +67,7 @@ Fixed problems worth not repeating. Add a line when you fix a bug.
 - Clearing generated images without the page cache left cached pages with broken images. Check that the two are cleared together.
 - A static file rule in the web server returned 404 for Panel icons served by PHP. Check new server rules against routes that end in a file extension.
 - The setting that blocks dependency install scripts was in a file pnpm did not read. Check that a new setting actually takes effect.
+- Sessions and logs lived inside the release, so each deploy dropped carts and history. Check where new writable paths live.
+- Two orders finalizing together could both take the last item. Check that shared data is locked, not just the order.
+- A price change left open carts holding a retired Stripe price, so checkout failed. Check what carts copy from products.
+- A failed shipping email still marked the order as handled, and nobody was told. Check that a failed send is surfaced and can be retried.

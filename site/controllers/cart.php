@@ -42,6 +42,13 @@ return function($site, $page, $kirby)
 
     $cart->syncMenuCookie();
 
+    try {
+        $cart->refreshPrices();
+    } catch(\Throwable $t) {
+        // checkout checks again, so still show the cart
+        (new \Logger\Logger('cart'))->getLogger()->warning('could not refresh cart prices', ['txn' => $session->get('txn'), 'reason' => $t->getMessage()]);
+    }
+
     $txn = $cart->getCartPage();
     $subtotal = $cart->subtotal($cart->items());
     $currencies = $cart->estimateCurrency($subtotal);
