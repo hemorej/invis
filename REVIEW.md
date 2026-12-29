@@ -71,3 +71,4 @@ Fixed problems worth not repeating. Add a line when you fix a bug.
 - Two orders finalizing together could both take the last item. Check that shared data is locked, not just the order.
 - A price change left open carts holding a retired Stripe price, so checkout failed. Check what carts copy from products.
 - A failed shipping email still marked the order as handled, and nobody was told. Check that a failed send is surfaced and can be retried.
+- Portraits smaller than the largest thumbnail rendered tiny because their `srcset` widths were the configured ones. Check that width descriptors match the files served.
